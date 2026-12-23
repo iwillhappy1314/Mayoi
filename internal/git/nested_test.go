@@ -20,9 +20,10 @@ func TestNested(t *testing.T) {
 		"a",                // a work tree
 		"group/b",          // two deep
 		"a/inner",          // inside a: not looked for
-		"group/x/c",        // three deep: past the depth
-		".hidden/d",        // hidden
-		"node_modules/e",   // dependencies
+		"group/x/c",        // three deep
+		"group/x/y/d",      // four deep: past the depth
+		".hidden/e",        // hidden
+		"node_modules/f",   // dependencies
 		"plain/not-a-repo", // no .git
 	} {
 		p := filepath.Join(dir, rel)
@@ -47,7 +48,7 @@ func TestNested(t *testing.T) {
 		rel, _ := filepath.Rel(dir, r.Root)
 		roots = append(roots, filepath.ToSlash(rel))
 	}
-	if len(roots) != 2 || roots[0] != "a" || roots[1] != "group/b" {
+	if len(roots) != 3 || roots[0] != "a" || roots[1] != "group/b" || roots[2] != "group/x/c" {
 		t.Errorf("roots %q", roots)
 	}
 }

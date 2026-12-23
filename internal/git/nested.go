@@ -9,8 +9,9 @@ import (
 )
 
 // NestedDepth is how many folders deep Nested looks under a folder that is
-// not a work tree, as workspace/project or workspace/group/project.
-const NestedDepth = 2
+// not a work tree, as workspace/project, workspace/group/project or
+// workspace/wp-content/plugins/project.
+const NestedDepth = 3
 
 // Nested opens the work trees in the folders under dir, depth deep: those
 // with a .git of their own, a folder or a file, not looked into further,

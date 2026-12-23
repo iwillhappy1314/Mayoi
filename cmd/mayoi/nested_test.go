@@ -113,9 +113,9 @@ func TestNestedRepositories(t *testing.T) {
 	if a.repositories.scan.Stale() {
 		t.Fatal("a file saved in a project rescans")
 	}
-	// A project cloned later is found: the watcher reports its folder,
-	// whose .git it does not watch yet.
-	c := hs.path("project-c")
+	// A project cloned later is found, up to NestedDepth deep: the watcher
+	// reports its folder, whose .git it does not watch yet.
+	c := hs.path("wp-content/plugins/project-c")
 	os.MkdirAll(c, 0o755)
 	gitIn(t, c, "init", "-q")
 	a.diskChanged([]string{c}, nil)
