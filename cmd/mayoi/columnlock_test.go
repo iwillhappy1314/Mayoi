@@ -320,8 +320,8 @@ func TestCloseEmptyColumn(t *testing.T) {
 				if hs.h.closed || len(a.cols) != 2 || a.cols[0] != left || locked.weight != lockedWeight {
 					t.Fatal("closing the last empty workspace collapsed the locked layout")
 				}
-			} else if !hs.h.closed {
-				t.Fatal("closing a lone empty ordinary column did not close the window")
+			} else if hs.h.closed || len(a.cols) != 1 {
+				t.Fatal("closing a lone empty ordinary column closed the window")
 			}
 		})
 	}

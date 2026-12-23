@@ -417,8 +417,8 @@ func (a *app) toggleProjectTabs() {
 }
 
 // closeActive closes the tab shown, or its empty column when removable.
-// Locked columns and their last file workspace stay; a lone empty ordinary
-// column closes the window.
+// Locked columns and a lone empty column stay open; closing the project or
+// window is a separate command.
 func (a *app) closeActive() {
 	t := a.activeTab()
 	if t == nil {
@@ -430,9 +430,7 @@ func (a *app) closeActive() {
 				a.focusColumn()
 				a.rememberTabs()
 			}
-			return
 		}
-		a.host.closeWindow()
 		return
 	}
 	a.closeTab(t, nil, nil)
