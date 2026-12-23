@@ -643,7 +643,7 @@ func TestRailTakesPictureFromSidebar(t *testing.T) {
 }
 
 // The square's menu reveals the folder, copies its path and closes the
-// project or the others.
+// project.
 func TestRailMenu(t *testing.T) {
 	root, other := workspaceFixture(t), workspaceFixture(t)
 	_, _, tt := railFixture(t, root, other)
@@ -651,10 +651,13 @@ func TestRailMenu(t *testing.T) {
 		t.Fatal(err)
 	}
 	menu := tt.Menu()
-	for _, want := range []string{revealLabel(), "Copy Path", "Close Project", "Close Other Projects"} {
+	for _, want := range []string{revealLabel(), "Copy Path", "Close Project"} {
 		if !slices.Contains(menu, want) {
 			t.Errorf("no %q in the square's menu: %v", want, menu)
 		}
+	}
+	if slices.Contains(menu, "Close Other Projects") {
+		t.Errorf("unexpected Close Other Projects in the square's menu: %v", menu)
 	}
 	if err := tt.ChooseMenuItem("Copy Path"); err != nil {
 		t.Fatal(err)

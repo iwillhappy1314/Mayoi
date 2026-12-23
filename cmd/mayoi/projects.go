@@ -986,9 +986,6 @@ func (f *frame) railTab(c *ui.Context, a *app, h *desktop, i int, label string) 
 		if mn.Item(locales.CmdFileCloseProject()).Chosen() {
 			h.closeProject()
 		}
-		if mn.Item(locales.CloseOtherProjects()).Disabled(len(f.tabs) < 2).Chosen() {
-			a.post(func() { f.confirmCloseOthers(a, h) })
-		}
 	})
 	if b.Clicked() {
 		f.activate(h)
@@ -1273,32 +1270,6 @@ func (f *frame) railAdd(c *ui.Context, a *app, folders bool) {
 	if b.Clicked() {
 		a.chooseFolder()
 	}
-}
-
-// confirmCloseOthers asks in a, the app shown, before closing the
-// projects of the window but h.
-func (f *frame) confirmCloseOthers(a *app, h *desktop) {
-	a.present(&confirm{
-		title: locales.CloseOtherProjectsQuestion(len(f.tabs) - 1), message: locales.CloseOtherProjectsDetail(),
-		ok: locales.TabClose(), danger: true, run: func() { f.closeOthers(h) },
-	})
-}
-
-// closeOthers closes the projects of the window but h, one after the
-// other, each once its changes are settled, and shows h. Canceling one's
-// changes stops there.
-func (f *frame) closeOthers(h *desktop) {
-	others := slices.DeleteFunc(slices.Clone(f.tabs), func(o *desktop) bool { return o == h })
-	var next func()
-	next = func() {
-		others = slices.DeleteFunc(others, func(o *desktop) bool { return !slices.Contains(f.tabs, o) })
-		if len(others) == 0 {
-			f.activate(h)
-			return
-		}
-		others[0].closeProjectThen(next)
-	}
-	next()
 }
 
 // projectWords spells a folder's name as words, for its initials: "my-app"
