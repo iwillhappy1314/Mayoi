@@ -4,7 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strconv"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -88,6 +90,9 @@ func (m *mayoi) setUpdate(found string) {
 		w.a.invalidate()
 	}
 	m.refreshMenu()
+	if shown != "" && customUpdateScript() != "" {
+		m.startCustomBuild(shown)
+	}
 }
 
 // skippedVersion is the version Skip This Version skipped, which the
@@ -128,6 +133,144 @@ const nativeBuildURL = repoURL + "/releases/latest"
 
 // The host's side of updates.
 
+const defaultCustomRepoDir = "/Volumes/Storage/Apps/Mayoi"
+
+func customRepoDir() string {
+	if dir := os.Getenv("MAYOI_SOURCE_DIR"); dir != "" {
+		return dir
+	}
+	return defaultCustomRepoDir
+}
+
+func customUpdateScript() string {
+	p := filepath.Join(customRepoDir(), "scripts", "update-install.sh")
+	if info, err := os.Stat(p); err == nil && !info.IsDir() {
+		return p
+	}
+	return ""
+}
+
+func customUpdateLog() string {
+	dir := filepath.Join(customRepoDir(), "build")
+	_ = os.MkdirAll(dir, 0o755)
+	return filepath.Join(dir, "custom-update.log")
+}
+
+func (m *mayoi) activeDesktop() *desktop {
+	for _, f := range m.frames {
+		if f.active != nil {
+			return f.active
+		}
+	}
+	if len(m.wins) > 0 {
+		return m.wins[0]
+	}
+	return nil
+}
+
+func (m *mayoi) tellUpdate(h *desktop, n note) {
+	if h == nil {
+		h = m.activeDesktop()
+	}
+	if h == nil {
+		return
+	}
+	h.do(func() { h.a.tell(n) })
+}
+
+// startCustomBuild rebases custom onto upstream/main and builds Mayoi.app
+// in the background without interrupting the running editor.
+func (m *mayoi) startCustomBuild(version string) {
+	script := customUpdateScript()
+	if script == "" || version == "" || m.updateBuilding || m.updateReadyVer == version || m.updateBuildVer == version {
+		return
+	}
+	m.updateBuildVer = version
+	m.updateBuilding = true
+	logPath := customUpdateLog()
+	go func() {
+		defer recoverCrash()
+		out, err := exec.Command(script, "--build-only").CombinedOutput()
+		_ = os.WriteFile(logPath, out, 0o644)
+		mygo.RunOnMain(func() {
+			m.updateBuilding = false
+			h := m.activeDesktop()
+			if err != nil {
+				m.tellUpdate(h, note{
+					message: "Mayoi " + version + " 自动编译失败（日志见 build/custom-update.log）",
+					label:   "重试",
+					action:  func() { h.installUpdate() },
+				})
+				return
+			}
+			m.updateReadyVer = version
+			m.tellUpdate(h, note{
+				message: "Mayoi " + version + " 已在后台编译完成",
+				label:   "重启安装",
+				action:  func() { h.installUpdate() },
+			})
+		})
+	}()
+}
+
+func (m *mayoi) launchCustomInstall(h *desktop) {
+	script := customUpdateScript()
+	if script == "" {
+		return
+	}
+	logPath := customUpdateLog()
+	pid := strconv.Itoa(os.Getpid())
+	cmd := exec.Command("/bin/sh", "-c", `nohup "$1" --install-only --relaunch --wait-pid "$2" >> "$3" 2>&1 &`, "_", script, pid, logPath)
+	if err := cmd.Start(); err != nil {
+		m.tellUpdate(h, note{message: "启动安装脚本失败：" + err.Error()})
+		return
+	}
+	m.quitApp(h)
+}
+
 func (h *desktop) update() string { return h.m.update }
 
-func (h *desktop) installUpdate() { updater.CheckForUpdates() }
+func (h *desktop) installUpdate() {
+	m := h.m
+	if customUpdateScript() == "" {
+		updater.CheckForUpdates()
+		return
+	}
+	if m.updateBuilding {
+		m.tellUpdate(h, note{message: "正在后台编译 Mayoi " + m.updateBuildVer + "，完成后会提示重启安装…"})
+		return
+	}
+	if m.updateReadyVer != "" && (m.update == "" || m.updateReadyVer == m.update) {
+		m.launchCustomInstall(h)
+		return
+	}
+	if m.update != "" {
+		m.updateBuildVer = ""
+		m.startCustomBuild(m.update)
+		m.tellUpdate(h, note{message: "开始在后台编译 Mayoi " + m.update + "，完成后会提示重启安装…"})
+		return
+	}
+	if m.updateChecking {
+		return
+	}
+	m.updateChecking = true
+	m.tellUpdate(h, note{message: "正在检查上游更新…"})
+	go func() {
+		defer recoverCrash()
+		ctx, cancel := context.WithTimeout(context.Background(), updateTimeout)
+		defer cancel()
+		up, err := mygo.Updater.Check(ctx)
+		mygo.RunOnMain(func() {
+			m.updateChecking = false
+			if err != nil {
+				m.tellUpdate(h, note{message: "检查更新失败：" + err.Error()})
+				return
+			}
+			if up == nil || up.Version == "" {
+				m.tellUpdate(h, note{message: "当前已是最新版本"})
+				return
+			}
+			m.setUpdate(up.Version)
+		})
+	}()
+}

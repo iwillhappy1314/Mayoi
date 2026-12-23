@@ -91,8 +91,12 @@ type mayoi struct {
 	appIconErr error
 	// updateFound is the newest version the last check found, "" when
 	// Mayoi is up to date, and update the one shown, "" when skipped.
-	updateFound string
-	update      string
+	updateFound    string
+	update         string
+	updateBuildVer string
+	updateBuilding bool
+	updateReadyVer string
+	updateChecking bool
 	// prefs is the settings window, nil while it is closed.
 	prefs *prefsWindow
 	// claudeThemeOn is whether terminalClaudeTheme was on as the

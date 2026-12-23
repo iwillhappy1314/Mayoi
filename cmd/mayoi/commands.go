@@ -597,6 +597,9 @@ func (a *app) updateItem() *mygo.MenuItem {
 	if v := a.host.update(); v != "" {
 		it.Label = locales.MenuUpdateTo(v)
 	}
+	if customUpdateScript() != "" {
+		it.Click = func(*mygo.MenuItem, *mygo.Window) { a.host.installUpdate() }
+	}
 	return it
 }
 
