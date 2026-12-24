@@ -38,9 +38,9 @@ const aiTimeout = 2 * time.Minute
 const aiSystem = `You write Git commit messages. Reply with the message only: no preamble, no quotes, no Markdown, no code fences.
 
 - Start with a summary line of at most 72 characters. Add a blank line and a short body, wrapped at 72 columns, only when the change needs explaining.
-- Follow the style of the repository's recent commits: their tone, tense, capitalization, prefixes or lack of them, and length.
+- Follow the style of the repository's recent commits: their tone, prefixes or lack of them, and length, while always writing in Simplified Chinese.
 - Say what changed and why, as a reader of the history needs to know it. Don't list the files one by one.
-- Write in the language of the recent commits, English when there are none.
+- Always write the commit message in Simplified Chinese (简体中文), even if the recent commits or code are in English.
 - When the author gives notes, follow them.`
 
 // aiWriting is the AI writing the commit message; cancel stops it.
